@@ -26,40 +26,44 @@ has_target : Maybe (Hit picture point) → Bool
 has_target (Just _) = True
 has_target Nothing = False
 
-pair_changes : VisibleChange aggregate_pair exchange_pair False
+is_normalization : operation_name → Bool
+is_normalization normalize_sign = True
+is_normalization _ = False
+
+pair_changes : VisibleChange Examples.aggregate_pair exchange_pair False
 pair_changes = ChangedResultRegion Refl
 
-formula_changes : VisibleChange aggregate_formula normalize_sign True
+formula_changes : VisibleChange Examples.aggregate_formula normalize_sign True
 formula_changes = ChangedResultRegion Refl
 
 -- A Boolean proof about actual aggregate measurements is required. Neither a
 -- singleton witness nor manufactured caller-side counters are accepted.
 failing
-  single_bright_pixel_is_success : VisibleChange single_pixel_behaviour exchange_pair False
+  single_bright_pixel_is_success : VisibleChange Examples.single_pixel_behaviour exchange_pair False
   single_bright_pixel_is_success = ChangedResultRegion Refl
 
 failing
-  tiny_region_is_success : VisibleChange shrunk_region_behaviour exchange_pair False
+  tiny_region_is_success : VisibleChange Examples.shrunk_region_behaviour exchange_pair False
   tiny_region_is_success = ChangedResultRegion Refl
 
 failing
-  control_flash_counts_as_result : VisibleChange control_flash_behaviour exchange_pair False
+  control_flash_counts_as_result : VisibleChange Examples.control_flash_behaviour exchange_pair False
   control_flash_counts_as_result = ChangedResultRegion Refl
 
 failing
-  stale_pixels_are_success : VisibleChange stale_result_behaviour exchange_pair False
+  stale_pixels_are_success : VisibleChange Examples.stale_result_behaviour exchange_pair False
   stale_pixels_are_success = ChangedResultRegion Refl
 
 failing
-  old_one_pixel_contract_is_success : VisibleChange pair_behaviour exchange_pair False
+  old_one_pixel_contract_is_success : VisibleChange Examples.pair_behaviour exchange_pair False
   old_one_pixel_contract_is_success = ChangedResultRegion Refl
 
 failing
-  wrong_state_is_a_fixed_point : Response aggregate_pair exchange_pair False
+  wrong_state_is_a_fixed_point : Response Examples.aggregate_pair exchange_pair False
   wrong_state_is_a_fixed_point = AtFixedPoint Refl
 
 failing
-  empty_pixel_is_button : Hit (aggregate_pair_picture False) aggregate_result
+  empty_pixel_is_button : Hit (Examples.aggregate_pair_picture False) Examples.aggregate_result
   empty_pixel_is_button = HitPaintedTarget pair_button Refl
 
 failing
@@ -100,10 +104,26 @@ main = do
     (is_visible (respond_to_action aggregate_pair put_in_initial_order True))
   assert_test "reset at its fixed point need not change the picture"
     (is_fixed (respond_to_action aggregate_pair put_in_initial_order False))
+  -- Exchange and normalization both turn True into False. Check identity
+  -- as well as both input states so the wrong visible action cannot pass.
   case pick_painted_target (draw aggregate_formula True) aggregate_control of
-    Nothing => assert_test "painted formula was picked" False
-    Just hit => assert_test "formula touch produces aggregate feedback"
-      (is_visible (respond_to_touch aggregate_formula True aggregate_control hit))
+    Nothing => assert_test "negative formula was picked" False
+    Just hit => do
+      let chosen = operation (target hit)
+      assert_test "negative formula selects normalization"
+        (is_normalization chosen && not (perform aggregate_formula chosen True))
+      assert_test "negative formula changes the result region"
+        (is_visible (respond_to_touch aggregate_formula True aggregate_control hit))
+  case pick_painted_target (draw aggregate_formula False) aggregate_control of
+    Nothing => assert_test "normalized formula was picked" False
+    Just hit => do
+      let chosen = operation (target hit)
+      assert_test "normalized formula keeps the same command and result"
+        (is_normalization chosen && not (perform aggregate_formula chosen False) &&
+         is_fixed (respond_to_touch aggregate_formula False aggregate_control hit))
+  assert_test "exchange would also be visible but is the wrong command"
+    (not (is_normalization exchange_pair) &&
+     is_visible (respond_to_action aggregate_formula exchange_pair True))
   assert_test "equal formula outputs cannot hide a changed input"
     (is_refused (respond_to_action broken_formula_behaviour normalize_sign True))
 

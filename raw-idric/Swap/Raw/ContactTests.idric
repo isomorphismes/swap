@@ -13,11 +13,11 @@ assert_contact label False = do
 unit_button : Target ()
 unit_button = NamedTarget button_target 71 "move the marked result" ()
 
-press_picture : Picture two_pixels ()
+press_picture : Picture Examples.two_pixels ()
 press_picture (PixelAt FZ _) = PaintSample coral_ink (Just unit_button)
 press_picture (PixelAt (FS FZ) _) = PaintSample background_ink Nothing
 
-moved_picture : Picture two_pixels ()
+moved_picture : Picture Examples.two_pixels ()
 moved_picture (PixelAt FZ _) = PaintSample background_ink Nothing
 moved_picture (PixelAt (FS FZ) _) = PaintSample coral_ink (Just unit_button)
 
@@ -26,35 +26,35 @@ accepted_release (Right _) = True
 accepted_release _ = False
 
 failing
-  post_wrong_frame : (boundary : NativeBoundary two_pixels ()) →
-                     (1 checked : Verified boundary (FrameForEvent 4 0 10 45) press_picture) →
-                     L1 IO (NativeAttempt (Submitted boundary (FrameForEvent 4 0 11 46) press_picture))
+  post_wrong_frame : (boundary : NativeBoundary Examples.two_pixels ()) →
+                     (1 checked : Verified boundary (FrameForEvent 4 0 10 45) ContactTests.press_picture) →
+                     L1 IO (NativeAttempt (Submitted boundary (FrameForEvent 4 0 11 46) ContactTests.press_picture))
   post_wrong_frame boundary checked =
     submit boundary (FrameForEvent 4 0 11 46) press_picture checked
 
 failing
-  post_wrong_picture : (boundary : NativeBoundary two_pixels ()) →
-                       (1 checked : Verified boundary (FrameForEvent 4 0 10 45) press_picture) →
-                       L1 IO (NativeAttempt (Submitted boundary (FrameForEvent 4 0 10 45) moved_picture))
+  post_wrong_picture : (boundary : NativeBoundary Examples.two_pixels ()) →
+                       (1 checked : Verified boundary (FrameForEvent 4 0 10 45) ContactTests.press_picture) →
+                       L1 IO (NativeAttempt (Submitted boundary (FrameForEvent 4 0 10 45) ContactTests.moved_picture))
   post_wrong_picture boundary checked =
     submit boundary (FrameForEvent 4 0 10 45) moved_picture checked
 
 failing
-  draw_on_old_surface : (boundary : NativeBoundary two_pixels ()) →
+  draw_on_old_surface : (boundary : NativeBoundary Examples.two_pixels ()) →
                        (1 window : Window boundary 4) →
-                       L1 IO (NativeAttempt (Rasterized boundary (FrameForEvent 5 0 12 51) press_picture))
+                       L1 IO (NativeAttempt (Rasterized boundary (FrameForEvent 5 0 12 51) ContactTests.press_picture))
   draw_on_old_surface boundary window =
     rasterize boundary (FrameForEvent 5 0 12 51) press_picture window
 
 failing
-  drop_changed_action : (boundary : NativeBoundary two_pixels operation_name) →
+  drop_changed_action : (boundary : NativeBoundary Examples.two_pixels operation_name) →
                         (1 debt : ResponseDebt boundary (FrameForEvent 4 0 12 51)
-                          pair_behaviour exchange_pair False) → ()
+                          Examples.pair_behaviour exchange_pair False) → ()
   drop_changed_action boundary debt = ()
 
 failing
-  input_finished_is_not_a_picture : (boundary : NativeBoundary two_pixels ()) →
-                                    SubmittedSnapshot boundary (FrameForEvent 4 0 10 45) press_picture
+  input_finished_is_not_a_picture : (boundary : NativeBoundary Examples.two_pixels ()) →
+                                    SubmittedSnapshot boundary (FrameForEvent 4 0 10 45) ContactTests.press_picture
   input_finished_is_not_a_picture boundary =
     SnapshotFromSubmission (FinishedInputProcessing {serial = 45} True)
 

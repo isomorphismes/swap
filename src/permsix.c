@@ -116,8 +116,21 @@ bool swap_six_select_group(SwapSix *state, unsigned group) {
     swap_six_reset(state); /* changing the action deliberately resets its orbit */
     return true;
 }
+/* In C6 an image is determined by one offset. D6 also admits the
+   reverse traversal from that same starting position. */
+static bool belongs_to_action(unsigned group,SwapSixPermutation map) {
+    if (!swap_six_permutation_valid(map)) return false;
+    if (group==SWAP_SIX_SYMMETRIC) return true;
+    if (group!=SWAP_SIX_CYCLIC && group!=SWAP_SIX_DIHEDRAL) return false;
+    unsigned step=1;
+    if (group==SWAP_SIX_DIHEDRAL &&
+        map.image[1]!=(map.image[0]+1u)%SWAP_SIX_N) step=SWAP_SIX_N-1;
+    for (unsigned i=1;i<SWAP_SIX_N;++i)
+        if (map.image[i]!=(map.image[i-1]+step)%SWAP_SIX_N) return false;
+    return true;
+}
 bool swap_six_enqueue(SwapSix *state, SwapSixPermutation map) {
-    if (!state || !swap_six_permutation_valid(map) ||
+    if (!state || !belongs_to_action(state->group,map) ||
         state->queued==SWAP_SIX_QUEUE_CAP) return false;
     unsigned tail=(state->first+state->queued)%SWAP_SIX_QUEUE_CAP;
     state->pending[tail]=map;
@@ -202,29 +215,78 @@ void swap_six_tick(SwapSix *state, double seconds) {
         }
     }
 }
-/* Mathematical/unit-circle animation coordinates, separated from rasterizer.
-   Curved paths are CHOSEN visual interpolations, not canonical braid lifts. */
+/* Rigid turns for rotations. Route every other rearrangement through
+   disjoint adjacent exchanges. Only the final arrangement is a group
+   action. These intermediate paths are a visual choice, not a braid lift. */
+static SwapSixPoint ring(float slot) {
+    float radians=(slot-1.5f)×(3.14159265358979323846f÷3.0f);
+    return (SwapSixPoint){cosf(radians),sinf(radians)};
+}
+static unsigned slot_of(SwapSixPlacement order,unsigned identity) {
+    for (unsigned slot=0;slot<SWAP_SIX_N;++slot)
+        if (order.identity_at[slot]==identity) return slot;
+    return SWAP_SIX_N;
+}
+/* Odd-even transposition sort needs at most six stages on six slots.
+   Skip idle stages so a single exchange gets the full movement time. */
+static unsigned exchange_stages(SwapSixPlacement start,SwapSixPlacement goal,
+                                SwapSixPlacement path[SWAP_SIX_N+1]) {
+    unsigned destination[SWAP_SIX_N];
+    for (unsigned i=0;i<SWAP_SIX_N;++i) destination[goal.identity_at[i]]=i;
+    unsigned count=0;
+    path[0]=start;
+    for (unsigned pass=0;pass<SWAP_SIX_N;++pass) {
+        bool moved=false;
+        for (unsigned j=pass%2;j+1<SWAP_SIX_N;j+=2) {
+            uint8_t left=start.identity_at[j],right=start.identity_at[j+1];
+            if (destination[left]<destination[right]) continue;
+            start.identity_at[j]=right;
+            start.identity_at[j+1]=left;
+            moved=true;
+        }
+        if (moved) path[++count]=start;
+    }
+    return count;
+}
 bool swap_six_position(const SwapSix *state,unsigned identity,SwapSixPoint *point) {
     if (!state || !point || identity>=SWAP_SIX_N) return false;
-    SwapSixPlacement start=state->moving?state->start:state->current;
-    SwapSixPlacement goal=state->moving?state->goal:state->current;
-    unsigned old_slot=0,new_slot=0;
-    for (unsigned i=0;i<SWAP_SIX_N;++i) {
-        if (start.identity_at[i]==identity) old_slot=i;
-        if (goal.identity_at[i]==identity) new_slot=i;
+    if (!state->moving) {
+        *point=ring((float)slot_of(state->current,identity));
+        return true;
     }
-    const float pi=3.14159265358979323846f;
-    float a=-pi*0.5f+2.0f*pi*(float)old_slot÷6.0f;
-    float b=-pi*0.5f+2.0f*pi*(float)new_slot÷6.0f;
-    float x0=cosf(a),y0=sinf(a),x1=cosf(b),y1=sinf(b);
-    float t=state->moving?state->phase:0.0f;
-    float ease=t×t×(3.0f-2.0f×t);
-    float dx=x1-x0,dy=y1-y0;
-    float length=sqrtf(dx×dx+dy×dy);
-    float bow=old_slot==new_slot?0.0f:
-              sinf(pi×t)*0.19f*(identity%2==0?1.0f:-1.0f);
-    point->x=x0+(x1-x0)×ease+(length>0.0f ? -dy÷length×bow:0.0f);
-    point->y=y0+(y1-y0)×ease+(length>0.0f ?  dx÷length×bow:0.0f);
+    if (!isfinite(state->phase) || state->phase<0.0f || state->phase>1.0f ||
+        !swap_six_placement_valid(state->start) || !swap_six_placement_valid(state->goal))
+        return false;
+    unsigned first=slot_of(state->start,identity);
+    unsigned shift=slot_of(state->goal,state->start.identity_at[0]);
+    bool rotation=true;
+    for (unsigned slot=1;slot<SWAP_SIX_N;++slot)
+        if (state->start.identity_at[slot]!=state->goal.identity_at[(slot+shift)%SWAP_SIX_N])
+            rotation=false;
+    float t=state->phase;
+    if (rotation) {
+        int steps=shift>3 ? (int)shift-SWAP_SIX_N : (int)shift;
+        *point=ring((float)first+(float)steps×t×t×(3.0f-2.0f×t));
+        return true;
+    }
+    SwapSixPlacement path[SWAP_SIX_N+1];
+    unsigned stages=exchange_stages(state->start,state->goal,path);
+    float progress=t×(float)stages;
+    unsigned stage=(unsigned)progress;
+    if (stage>=stages) {
+        *point=ring((float)slot_of(state->goal,identity));
+        return true;
+    }
+    SwapSixPoint a=ring((float)slot_of(path[stage],identity));
+    SwapSixPoint b=ring((float)slot_of(path[stage+1],identity));
+    float local=progress-(float)stage;
+    float ease=local×local×(3.0f-2.0f×local);
+    /* The directed chord already reverses for the partner. Giving each
+       direction the same positive bow puts the two discs on opposite arcs. */
+    float bow=sinf(3.14159265358979323846f×ease)×0.21f;
+    float dx=b.x-a.x,dy=b.y-a.y;
+    point->x=a.x+dx×ease-dy×bow;
+    point->y=a.y+dy×ease+dx×bow;
     return true;
 }
 

@@ -32,9 +32,8 @@ static struct {
     SwapView view;
     float scale, offset_x, offset_y;
     float head_y;
-    Point2 head[3];               /* current slot order, for idle picking */
-    Point2 pair_head[2];
-    float pair_head_y;
+    SwapHandle head[3];
+    SwapHandle pair_head[2];
     int drag_slot, pressed_button;
     int pressed_mode, pressed_cell, pressed_panel, pressed_six;
     float scroll_y, scroll_target; /* second 720px section is BELOW the first */
@@ -193,6 +192,7 @@ static void draw_rivers(void) {
         unsigned id=head_order[i];
         Point2 origin={180+(float)heads[id].x×94,tail_y};
         Point2 end={origin.x,app.head_y};
+        app.head[i]=(SwapHandle){end,id};
         line(origin,end,13,background); line(origin,end,7,ink[id]);
         disc(end,14,background); disc(end,11,ink[id]);
         /* Text is a separate final pass. Hide a covered label rather than
@@ -202,7 +202,6 @@ static void draw_rivers(void) {
             if(fabs(heads[id].x-heads[head_order[j]].x)×94<22) covered=true;
         if(!covered) identity_label(end,id);
     }
-    for(unsigned slot=0;slot<3;++slot) app.head[slot]=(Point2){86+94×(float)slot,app.head_y};
     if(app.drag_slot>=0) {
         SwapOrder at=swap_order_at(&app.scene,app.scene.count);
         unsigned id=at.at[app.drag_slot];
@@ -268,9 +267,13 @@ static void draw_pair(void) {
     else for (unsigned slot=0;slot<SWAP_STRANDS;++slot)
         points[now.at[slot]]=(SwapPoint){(double)slot-1,0,0};
     line((Point2){133,151},(Point2){227,151},4,text_colour);
-    for(unsigned id=0;id<2;++id) {
-        Point2 p=pair_project(points[id],151,24);
-        disc(p,18,ink[id]); identity_label(p,id);
+    SwapHandle top_row[2];
+    swap_pair_handles(points,151+24×(float)points[0].y,top_row);
+    for(unsigned layer=0;layer<2;++layer) {
+        SwapHandle h=top_row[layer];
+        disc(h.centre,18,ink[h.identity]);
+        if(layer==1 || fabsf(h.centre.x-top_row[1].centre.x)>=24)
+            identity_label(h.centre,h.identity);
     }
     label(14,89,"ONE GENERATOR / TWO IDENTITIES",text_colour);
     char status[60];
@@ -299,21 +302,16 @@ static void draw_pair(void) {
         pair_strand(order,move,over,upto,top+(float)(step-start)×row_height,row_height);
         if(upto>=1.0) order=swap_order_at(scene,step+1);
     }
-    SwapPoint heads[SWAP_STRANDS];
-    if(completed<scene->count)
-        swap_crossing_points(swap_order_at(scene,completed),
-                             scene->moves[completed],swap_phase(scene),heads);
-    else for(unsigned slot=0;slot<SWAP_STRANDS;++slot)
-        heads[order.at[slot]]=(SwapPoint){(double)slot-1,0,0};
     float tail=top+(float)(scene->cursor-(double)start)×row_height;
-    app.pair_head_y=tail+26;
-    for(unsigned id=0;id<2;++id) {
-        Point2 from={180+((float)heads[id].x+0.5f)×94,tail};
-        Point2 to={from.x,app.pair_head_y};
-        line(from,to,7,ink[id]); disc(to,12,ink[id]); identity_label(to,id);
+    swap_pair_handles(points,tail+26,app.pair_head);
+    for(unsigned layer=0;layer<2;++layer) {
+        SwapHandle h=app.pair_head[layer];
+        Point2 from={h.centre.x,tail};
+        line(from,h.centre,7,ink[h.identity]);
+        disc(h.centre,12,ink[h.identity]);
+        if(layer==1 || fabsf(h.centre.x-app.pair_head[1].centre.x)>=18)
+            identity_label(h.centre,h.identity);
     }
-    for(unsigned slot=0;slot<2;++slot)
-        app.pair_head[slot]=(Point2){133+94×(float)slot,app.pair_head_y};
     if(app.drag_slot>=0) {
         SwapOrder end=swap_order_at(scene,scene->count);
         unsigned id=end.at[app.drag_slot];
@@ -577,12 +575,12 @@ static void pointer_down(Point2 p) {
             app.pressed_button=button;
         return;
     }
+    const SwapScene *active=app.view==SWAP_VIEW_TWO?&app.pair:&app.scene;
+    SwapOrder queued=swap_order_at(active,active->count);
     app.drag_slot=app.view==SWAP_VIEW_TWO?
-                  swap_pair_head_at(p,app.pair_head_y):
-                  swap_head_at(p,app.head_y);
-    if(app.drag_slot>=0)
-        app.press_origin=app.view==SWAP_VIEW_TWO ?
-             app.pair_head[app.drag_slot] : app.head[app.drag_slot];
+                  swap_visible_slot(app.pair_head,2,p,queued):
+                  swap_visible_slot(app.head,3,p,queued);
+    if(app.drag_slot>=0) app.press_origin=p;
     else app.notice="TOUCH A COLOURED DOT OR CONTROL";
 }
 static void pointer_move(Point2 p) {

@@ -51,6 +51,17 @@ static void finite_group(unsigned group,unsigned expected) {
             CHECK(reachable);
         }
 }
+static bool expected_member(unsigned group,SwapSixPermutation map) {
+    if (!swap_six_permutation_valid(map)) return false;
+    if (group==SWAP_SIX_SYMMETRIC) return true;
+    unsigned k=map.image[0];
+    bool forward=true,reverse=true;
+    for (unsigned i=0;i<6;++i) {
+        forward=forward && map.image[i]==(k+i)%6;
+        reverse=reverse && map.image[i]==(k+6-i)%6;
+    }
+    return forward || (group==SWAP_SIX_DIHEDRAL && reverse);
+}
 static void random_membership(unsigned group) {
     SwapSix s; swap_six_init(&s);
     CHECK(swap_six_select_group(&s,group));
@@ -61,13 +72,60 @@ static void random_membership(unsigned group) {
            not just an animation label or a counter. */
         unsigned index=(s.first+s.queued-1u)%SWAP_SIX_QUEUE_CAP;
         SwapSixPermutation map=s.pending[index];
-        CHECK(swap_six_permutation_valid(map));
+        CHECK(expected_member(group,map));
         CHECK(!same(swap_six_apply(initial,map),initial));
         /* Drain after each request to preserve bounded queue semantics. */
         swap_six_tick(&s,1.0);
         CHECK(!s.moving && s.queued==0);
         CHECK(swap_six_placement_valid(s.current));
     }
+}
+static void all_motion_paths(void) {
+    SwapSix state;
+    swap_six_init(&state);
+    SwapSixPermutation exchange={{1,0,2,3,4,5}};
+    CHECK(!expected_member(SWAP_SIX_CYCLIC,exchange));
+    CHECK(!swap_six_enqueue(&state,exchange));
+    CHECK(swap_six_select_group(&state,SWAP_SIX_DIHEDRAL));
+    CHECK(!swap_six_enqueue(&state,exchange));
+    CHECK(swap_six_select_group(&state,SWAP_SIX_SYMMETRIC));
+    CHECK(swap_six_enqueue(&state,exchange));
+    swap_six_tick(&state,0.325);
+    SwapSixPoint first,second;
+    CHECK(swap_six_position(&state,0,&first));
+    CHECK(swap_six_position(&state,1,&second));
+    CHECK(hypotf(first.x-second.x,first.y-second.y)×110>36);
+    unsigned tested=0;
+    for (unsigned code=0;code<46656;++code) {
+        SwapSixPermutation map;
+        unsigned digits=code;
+        for (unsigned i=0;i<6;++i) {
+            map.image[i]=(uint8_t)(digits%6);
+            digits=digits÷6;
+        }
+        if (!swap_six_permutation_valid(map)) continue;
+        ++tested;
+        swap_six_reset(&state);
+        CHECK(swap_six_enqueue(&state,map));
+        swap_six_tick(&state,0.01);
+        CHECK(state.moving);
+        for (unsigned frame=0;frame<=60;++frame) {
+            state.phase=(float)frame÷60.0f;
+            SwapSixPoint pos[6];
+            for (unsigned i=0;i<6;++i) {
+                CHECK(swap_six_position(&state,i,&pos[i]));
+                if (frame==0 || frame==60) {
+                    unsigned slot=frame==0?i:map.image[i];
+                    float angle=(float)slot×1.0471975512f;
+                    CHECK(fabsf(pos[i].x-sinf(angle))<0.00001f);
+                    CHECK(fabsf(pos[i].y+cosf(angle))<0.00001f);
+                }
+                for (unsigned j=0;j<i;++j)
+                    CHECK(hypotf(pos[i].x-pos[j].x,pos[i].y-pos[j].y)×110>36);
+            }
+        }
+    }
+    CHECK(tested==720);
 }
 static void animation_and_queue(void) {
     SwapSix s; swap_six_init(&s);
@@ -168,6 +226,24 @@ static void rasterize_six(const SwapSix *state,uint8_t *rgb) {
             }
         }
 }
+static void visible_exchange(void) {
+    SwapSix state;
+    swap_six_init(&state);
+    CHECK(swap_six_select_group(&state,SWAP_SIX_SYMMETRIC));
+    CHECK(swap_six_request_generator(&state,1));
+    uint8_t rgb[SIX_SAMPLE_SIDE×SIX_SAMPLE_SIDE×3];
+    for (unsigned frame=1;frame<8;++frame) {
+        swap_six_tick(&state,0.65÷8);
+        CHECK(state.moving);
+        rasterize_six(&state,rgb);
+        unsigned coral=0,cyan=0;
+        for (unsigned p=0;p<sizeof(rgb);p+=3) {
+            if (rgb[p]==245) ++coral;
+            if (rgb[p]==71) ++cyan;
+        }
+        CHECK(coral>950 && cyan>950);
+    }
+}
 static void six_touch_geometry(void) {
     SwapCanvas canvas=swap_canvas_for_screen(576.0f,1152.0f);
     CHECK(fabsf(canvas.scale-1.6f)<0.0001f);
@@ -229,7 +305,9 @@ int main(void) {
     finite_group(SWAP_SIX_SYMMETRIC,720);
     for (unsigned group=0;group<SWAP_SIX_GROUP_COUNT;++group)
         random_membership(group);
+    all_motion_paths();
     animation_and_queue();
+    visible_exchange();
     aggregate_result_changes();
     six_touch_geometry();
     bad_input();

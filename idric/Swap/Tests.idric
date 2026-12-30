@@ -61,7 +61,7 @@ all_buttons_work (button :: rest) mapping =
 near : Double → Double → Bool
 near a b = abs (a-b) < 0.000000001
 
-pairwise_triangle : Ordering → Crossing → Double → Bool
+pairwise_triangle : StrandOrder → Crossing → Double → Bool
 pairwise_triangle before crossing time =
   let a = triangle_during before crossing time coral
       b = triangle_during before crossing time cyan
@@ -76,9 +76,9 @@ is_pressed (pressed_button first) second = same_control first second
 is_pressed _ _ = False
 
 is_strand : contact → slot → Bool
-is_strand (grabbed_strand first_slot) first_slot = True
-is_strand (grabbed_strand second_slot) second_slot = True
-is_strand (grabbed_strand third_slot) third_slot = True
+is_strand (grabbed_strand first_slot _) first_slot = True
+is_strand (grabbed_strand second_slot _) second_slot = True
+is_strand (grabbed_strand third_slot _) third_slot = True
 is_strand _ _ = False
 
 is_crossing : Maybe accepted_gesture → Crossing → Bool
@@ -140,6 +140,26 @@ main = do
     (case finish_contact touch (MkCanvasPoint 94.0 650.0) True of
        Nothing => True
        _ => False)
+
+  -- Within the 38-unit grab radius but beyond the 35-unit threshold
+  -- from the centre. Motion starts at the press, including on the rim.
+  let rim = MkCanvasPoint 123.0 475.0
+  let edge_contact = begin_contact rim 475.0
+  assert_test "off-centre tap leaves the word unchanged"
+    (case finish_contact edge_contact rim True of
+       Nothing => True
+       _ => False)
+  assert_test "34 units from capture stays inside the threshold"
+    (case finish_contact edge_contact (MkCanvasPoint 157.0 475.0) True of
+       Nothing => True
+       _ => False)
+  assert_test "35 units from capture activates the selected overpass"
+    (is_crossing (finish_contact edge_contact (MkCanvasPoint 158.0 475.0) True)
+                 (MkCrossing first_pair left_over))
+  let mirror = begin_contact (MkCanvasPoint 237.0 475.0) 475.0
+  assert_test "mirrored capture hands the overpass to the right identity"
+    (is_crossing (finish_contact mirror (MkCanvasPoint 202.0 475.0) True)
+                 (MkCrossing second_pair left_under))
 
   let dot = MkCanvasPoint 180.0 475.0
   let grabbed = begin_contact dot 475.0

@@ -35,16 +35,31 @@ int swap_button_at(SwapPointer p) {
         if (swap_point_on_button(p,i)) return (int)i;
     return -1;
 }
-int swap_head_at(SwapPointer p,float row_y) {
-    if (fabsf(p.y-row_y)>36.0f) return -1;
-    for (int slot=0;slot<3;++slot)
-        if (fabsf(p.x-(86.0f+94.0f×(float)slot))<=38.0f) return slot;
+int swap_visible_slot(const SwapHandle *handles, unsigned count,
+                      SwapPointer press, SwapOrder queued_order) {
+    if (!handles || count>SWAP_STRANDS || !isfinite(press.x) || !isfinite(press.y))
+        return -1;
+    /* Paint covers the previous identity. Prefer the front disc at an
+       overlap, otherwise resolve the nearest expanded touch target. */
+    int picked=-1;
+    float nearest=39.0f;
+    for (unsigned i=count;i>0;--i) {
+        SwapHandle h=handles[i-1];
+        float dx=fabsf(press.x-h.centre.x),dy=fabsf(press.y-h.centre.y);
+        if (dy>36.0f || dx>38.0f || dx>=nearest) continue;
+        picked=(int)h.identity;
+        nearest=dx;
+        if (dx×dx+dy×dy<=11.0f×11.0f) break;
+    }
+    /* The gesture will execute after all previously queued actions. */
+    for (unsigned slot=0;slot<count;++slot)
+        if (queued_order.at[slot]==picked) return (int)slot;
     return -1;
 }
 bool swap_drag_move(int slot,SwapPointer from,SwapPointer to,
                     bool dragged_over,SwapMove *move) {
     if (!move || slot<0 || slot>=3 ||
-        !isfinite(from.x) || !isfinite(to.x) || !isfinite(to.y)) return false;
+        !isfinite(from.x) || !isfinite(from.y) || !isfinite(to.x) || !isfinite(to.y)) return false;
     float distance=to.x-from.x;
     if (fabsf(distance)<35.0f) return false; /* no accidental taps */
     int target=slot+(distance>0.0f?1:-1);

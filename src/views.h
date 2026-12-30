@@ -15,7 +15,9 @@ int swap_view_at(SwapPointer point);
 
 /* B_2 has one signed generator, and projects onto the two permutations.
    Reuse SwapScene with adjacent=0; never discard signed history. */
-int swap_pair_head_at(SwapPointer point, float head_y);
+/* Both two-strand rows share this signed back-to-front order. */
+void swap_pair_handles(const SwapPoint points[SWAP_STRANDS], float row_y,
+                       SwapHandle handles[2]);
 bool swap_pair_drag_move(int slot, SwapPointer from, SwapPointer to,
                          bool grabbed_over, SwapMove *move);
 

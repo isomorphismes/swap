@@ -128,6 +128,10 @@ finish_contact compare_action contact current_picture release_point release =
 
 export
 respond_to_release : {canvas : Canvas} →
+                     {previous_picture : Picture canvas action} →
+                     {press_point : PixelAddress canvas} →
+                     {contact : Contact previous_picture press_point} →
+                     {event : TouchEvent} →
                      (behaviour : Behaviour model action canvas) → (current : model) →
                      (point : PixelAddress canvas) →
                      (released : Released contact (draw behaviour current) point event) →

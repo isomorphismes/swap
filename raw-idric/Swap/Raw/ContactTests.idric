@@ -64,11 +64,47 @@ failing
     (FrameForEvent 4 0 10 51) = True
   reuse_input_frame_as_output = Refl
 
+same_command : (left : operation_name) → (right : operation_name) → Dec (left = right)
+same_command exchange_pair exchange_pair = Yes Refl
+same_command put_in_initial_order put_in_initial_order = Yes Refl
+same_command normalize_sign normalize_sign = Yes Refl
+same_command exchange_pair put_in_initial_order = No (\Refl impossible)
+same_command exchange_pair normalize_sign = No (\Refl impossible)
+same_command put_in_initial_order exchange_pair = No (\Refl impossible)
+same_command put_in_initial_order normalize_sign = No (\Refl impossible)
+same_command normalize_sign exchange_pair = No (\Refl impossible)
+same_command normalize_sign put_in_initial_order = No (\Refl impossible)
+
+-- Only the operation changes. A visible exchange must not substitute for
+-- normalization on release even though both send True to False.
+substituted_picture : Picture Examples.aggregate_canvas operation_name
+substituted_picture (PixelAt FZ _) =
+  PaintSample paper_ink (Just (NamedTarget formula_target 20 "replace the negative sign" exchange_pair))
+substituted_picture point = aggregate_formula_picture True point
+
+command_refused : Either release_rejection evidence → Bool
+command_refused (Left target_operation_changed) = True
+command_refused _ = False
+
+requires_drawing : Response behaviour command before → Bool
+requires_drawing (NeedsDrawing _ _) = True
+requires_drawing _ = False
+
 export
 run_contact_tests : IO ()
 run_contact_tests = do
   let down = PointerEvent (FrameForEvent 4 0 10 45) 50 7 contact_began
   let up = PointerEvent (FrameForEvent 4 0 11 48) 51 7 contact_ended
+  let formula = draw aggregate_formula True
+  case begin_contact down formula aggregate_control of
+    Nothing => assert_contact "capture the formula" False
+    Just captured => do
+      assert_contact "visible substitute for the same formula is refused"
+        (command_refused (finish_contact same_command captured substituted_picture aggregate_control up))
+      case finish_contact same_command captured (draw aggregate_formula True) aggregate_control up of
+        Left _ => assert_contact "normalization release remains valid" False
+        Right released => assert_contact "accepted release requires aggregate drawing"
+          (requires_drawing (respond_to_release aggregate_formula True aggregate_control released))
   assert_contact "response frame is newer and belongs to the release"
     (valid_followup_frame up (FrameForEvent 4 0 12 51))
   assert_contact "response cannot claim another input event"

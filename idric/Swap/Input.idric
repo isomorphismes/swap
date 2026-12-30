@@ -49,7 +49,7 @@ public export
 choice contact one_of
   no_contact
   pressed_button control
-  grabbed_strand slot
+  grabbed_strand slot CanvasPoint
 
 public export
 choice accepted_gesture one_of
@@ -128,19 +128,19 @@ touch_slot point heads_y =
 -- Depth is chosen visibly; release height does not mysteriously invert it.
 -- For the right member, "drag over" means the left member passes UNDER.
 public export
-drag_move : slot → CanvasPoint → Bool → Maybe Crossing
-drag_move first_slot release dragged_over =
-  if canvas_x release >= slot_center first_slot + 35.0 then
+drag_move : slot → CanvasPoint → CanvasPoint → Bool → Maybe Crossing
+drag_move first_slot origin release dragged_over =
+  if canvas_x release >= canvas_x origin + 35.0 then
     Just (MkCrossing first_pair (if dragged_over then left_over else left_under))
   else Nothing
-drag_move second_slot release dragged_over =
-  if canvas_x release >= slot_center second_slot + 35.0 then
+drag_move second_slot origin release dragged_over =
+  if canvas_x release >= canvas_x origin + 35.0 then
     Just (MkCrossing second_pair (if dragged_over then left_over else left_under))
-  else if canvas_x release <= slot_center second_slot - 35.0 then
+  else if canvas_x release <= canvas_x origin - 35.0 then
     Just (MkCrossing first_pair (if dragged_over then left_under else left_over))
   else Nothing
-drag_move third_slot release dragged_over =
-  if canvas_x release <= slot_center third_slot - 35.0 then
+drag_move third_slot origin release dragged_over =
+  if canvas_x release <= canvas_x origin - 35.0 then
     Just (MkCrossing second_pair (if dragged_over then left_under else left_over))
   else Nothing
 
@@ -151,7 +151,7 @@ begin_contact point head_row =
     Just button => pressed_button button
     Nothing =>
       case touch_slot point head_row of
-        Just s => grabbed_strand s
+        Just s => grabbed_strand s point
         Nothing => no_contact
 
 public export
@@ -161,8 +161,8 @@ finish_contact (pressed_button button) release _ =
   if inside release (control_bounds button)
     then Just (selected_control button)
     else Nothing
-finish_contact (grabbed_strand slot) release dragged_over =
-  case drag_move slot release dragged_over of
+finish_contact (grabbed_strand captured origin) release dragged_over =
+  case drag_move captured origin release dragged_over of
     Just crossing => Just (completed_crossing crossing)
     Nothing => Nothing
 

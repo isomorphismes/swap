@@ -33,7 +33,7 @@ triangle_slot second_slot = MkPoint3 (-0.86602540378443864676) (-0.5) 0.0
 triangle_slot third_slot = MkPoint3 0.86602540378443864676 (-0.5) 0.0
 
 public export
-position_in_triangle : Ordering → identity → Point3
+position_in_triangle : StrandOrder → identity → Point3
 position_in_triangle order piece = triangle_slot (slot_of order piece)
 
 public export
@@ -55,7 +55,7 @@ rotate_about point axis angle =
    in MkPoint3 x_value y_value z_value
 
 public export
-triangle_during : Ordering → Crossing → Double → identity → Point3
+triangle_during : StrandOrder → Crossing → Double → identity → Point3
 triangle_during ordering crossing phase piece =
   let stationary = case adjacent crossing of
                       first_pair => third_slot
@@ -73,7 +73,7 @@ slot_x second_slot = 0.0
 slot_x third_slot = 1.0
 
 public export
-crossing_during : Ordering → Crossing → Double → identity → Point3
+crossing_during : StrandOrder → Crossing → Double → identity → Point3
 crossing_during ordering crossing phase piece =
   let s = slot_of ordering piece
       t = unit_interval phase

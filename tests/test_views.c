@@ -7,9 +7,14 @@
 static void pair(void) {
     SwapScene word;
     swap_reset(&word);
-    CHECK(swap_pair_head_at((SwapPointer){133,320},320)==0);
-    CHECK(swap_pair_head_at((SwapPointer){227,320},320)==1);
-    CHECK(swap_pair_head_at((SwapPointer){320,320},320)==-1);
+    SwapPoint points[SWAP_STRANDS];
+    SwapHandle row[2];
+    SwapOrder start=swap_order_at(&word,0);
+    swap_crossing_points(start,(SwapMove){0,1},0,points);
+    swap_pair_handles(points,320,row);
+    CHECK(swap_visible_slot(row,2,(SwapPointer){133,320},start)==0);
+    CHECK(swap_visible_slot(row,2,(SwapPointer){227,320},start)==1);
+    CHECK(swap_visible_slot(row,2,(SwapPointer){320,320},start)==-1);
     SwapMove move={0,0};
     CHECK(swap_pair_drag_move(0,(SwapPointer){133,320},
                               (SwapPointer){227,350},true,&move));
@@ -30,6 +35,36 @@ static void pair(void) {
     CHECK(swap_order_at(&word,word.count).at[0]==0);
     CHECK(!swap_pair_drag_move(1,(SwapPointer){227,320},
                                (SwapPointer){320,320},false,&move));
+}
+static void signed_overlap(void) {
+    for (int reverse=0;reverse<=1;++reverse) {
+        for (int sign=-1;sign<=1;sign+=2) {
+            SwapScene word;
+            swap_reset(&word);
+            if(reverse) {
+                CHECK(swap_append(&word,(SwapMove){0,1})==SWAP_ACCEPTED);
+                swap_tick(&word,SWAP_SECONDS_PER_MOVE);
+            }
+            SwapOrder before=swap_order_at(&word,word.count);
+            SwapMove move={0,(int8_t)sign};
+            CHECK(swap_append(&word,move)==SWAP_ACCEPTED);
+            SwapOrder after=swap_order_at(&word,word.count);
+            CHECK(after.at[0]==before.at[1] && after.at[1]==before.at[0]);
+            swap_tick(&word,SWAP_SECONDS_PER_MOVE÷2);
+            SwapPoint points[SWAP_STRANDS];
+            swap_crossing_points(before,move,swap_phase(&word),points);
+            for(unsigned r=0;r<2;++r) {
+                SwapHandle row[2];
+                float y=r?320:163;
+                swap_pair_handles(points,y,row);
+                CHECK(row[0].centre.x==180 && row[1].centre.x==180);
+                CHECK(row[1].identity==before.at[sign>0?0:1]);
+                CHECK(row[0].identity==before.at[sign>0?1:0]);
+                CHECK(swap_visible_slot(row,2,(SwapPointer){180,y},after)==(sign>0?1:0));
+                CHECK(swap_visible_slot(row,2,(SwapPointer){133,y},after)==-1);
+            }
+        }
+    }
 }
 static void board(void) {
     SwapGrid grid;
@@ -99,7 +134,7 @@ static void mode_tabs(void) {
     CHECK(swap_view_at((SwapPointer){40,65})==-1);
 }
 int main(void) {
-    mode_tabs(); pair(); board(); tensors();
+    mode_tabs(); pair(); signed_overlap(); board(); tensors();
     puts("Swap small views: PASS (B2, board, tensor cells 2..7 + axis 63)");
     return 0;
 }

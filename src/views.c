@@ -10,17 +10,18 @@ int swap_view_at(SwapPointer p) {
     }
     return -1;
 }
-int swap_pair_head_at(SwapPointer p, float head_y) {
-    if (!isfinite(p.x) || !isfinite(p.y) || !isfinite(head_y)
-        || fabsf(p.y-head_y)>36.0f) return -1;
-    if (fabsf(p.x-133.0f)<=38.0f) return 0;
-    if (fabsf(p.x-227.0f)<=38.0f) return 1;
-    return -1;
+void swap_pair_handles(const SwapPoint points[SWAP_STRANDS], float row_y,
+                       SwapHandle handles[2]) {
+    unsigned front=points[0].z>points[1].z?0u:1u;
+    for (unsigned layer=0;layer<2;++layer) {
+        unsigned id=layer==1?front:1u-front;
+        handles[layer]=(SwapHandle){{180+((float)points[id].x+0.5f)×94,row_y},id};
+    }
 }
 bool swap_pair_drag_move(int slot, SwapPointer from, SwapPointer to,
                          bool grabbed_over, SwapMove *move) {
     if (!move || (slot!=0 && slot!=1) ||
-        !isfinite(from.x) || !isfinite(to.x) || !isfinite(to.y)) return false;
+        !isfinite(from.x) || !isfinite(from.y) || !isfinite(to.x) || !isfinite(to.y)) return false;
     float delta=to.x-from.x;
     if ((slot==0 && delta<35.0f) || (slot==1 && delta>-35.0f)) return false;
     bool left_grabbed=slot==0;

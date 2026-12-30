@@ -10,6 +10,12 @@ compiler="$compiler_root/_/build/exec/idris2"
 [[ -x "$compiler" ]] || { echo 'Pinned compiler has not been bootstrapped' >&2; exit 1; }
 libs="$compiler_root/_/libs"
 export IDRIS2_PATH="$libs/prelude/build/ttc:$libs/base/build/ttc:$libs/linear/build/ttc"
+# Bootstrap and check run in separate shells. Use that checkout's Chez
+# and compiler support files when generating the executable.
+export CHEZ="$compiler_root/_/.tools/bin/scheme"
+[[ -x "$CHEZ" ]] || { echo 'Pinned Chez is missing' >&2; exit 1; }
+export PATH="$compiler_root/_/.tools/bin:$PATH"
+export IDRIS2_DATA="$compiler_root/_/support"
 export IDRIS2_LIBS="$compiler_root/_/support/c"
 export LD_LIBRARY_PATH="$compiler_root/_/support/c${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 cd "$root"

@@ -28,8 +28,8 @@ choice crossing_depth one_of
   left_under
 
 public export
-record Ordering where
-  constructor MkOrdering
+record StrandOrder where
+  constructor MkStrandOrder
   first_identity : identity
   second_identity : identity
   third_identity : identity
@@ -48,8 +48,8 @@ record History where
   stopped : Bool
 
 public export
-initial_order : Ordering
-initial_order = MkOrdering coral cyan amber
+initial_order : StrandOrder
+initial_order = MkStrandOrder coral cyan amber
 
 public export
 initial_history : History
@@ -63,18 +63,18 @@ same_identity amber amber = True
 same_identity _ _ = False
 
 public export
-same_order : Ordering → Ordering → Bool
-same_order (MkOrdering a b c) (MkOrdering d e f) =
+same_order : StrandOrder → StrandOrder → Bool
+same_order (MkStrandOrder a b c) (MkStrandOrder d e f) =
   same_identity a d && same_identity b e && same_identity c f
 
 public export
-identity_at : Ordering → slot → identity
-identity_at (MkOrdering a b c) first_slot = a
-identity_at (MkOrdering a b c) second_slot = b
-identity_at (MkOrdering a b c) third_slot = c
+identity_at : StrandOrder → slot → identity
+identity_at (MkStrandOrder a b c) first_slot = a
+identity_at (MkStrandOrder a b c) second_slot = b
+identity_at (MkStrandOrder a b c) third_slot = c
 
 public export
-slot_of : Ordering → identity → slot
+slot_of : StrandOrder → identity → slot
 slot_of order colour =
   if same_identity (first_identity order) colour
     then first_slot
@@ -83,16 +83,16 @@ slot_of order colour =
       else third_slot
 
 public export
-exchange : adjacent_pair → Ordering → Ordering
-exchange first_pair (MkOrdering a b c) = MkOrdering b a c
-exchange second_pair (MkOrdering a b c) = MkOrdering a c b
+exchange : adjacent_pair → StrandOrder → StrandOrder
+exchange first_pair (MkStrandOrder a b c) = MkStrandOrder b a c
+exchange second_pair (MkStrandOrder a b c) = MkStrandOrder a c b
 
 public export
-apply_crossing : Ordering → Crossing → Ordering
+apply_crossing : StrandOrder → Crossing → StrandOrder
 apply_crossing ordering crossing = exchange (adjacent crossing) ordering
 
 public export
-order_after : List Crossing → Ordering
+order_after : List Crossing → StrandOrder
 order_after history = foldl apply_crossing initial_order history
 
 public export

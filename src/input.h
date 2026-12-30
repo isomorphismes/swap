@@ -24,8 +24,16 @@ extern const SwapButton swap_buttons[SWAP_BUTTON_COUNT];
 SwapCanvas swap_canvas_for_screen(float width, float height);
 SwapPointer swap_pointer_on_canvas(SwapCanvas canvas, float screen_x, float screen_y);
 int swap_button_at(SwapPointer pointer);
+/* Android POINTER_UP lists the fingers still down as unchanged points. */
+bool swap_captured_touch(bool active, uintptr_t captured, uintptr_t candidate, bool changed);
 bool swap_point_on_button(SwapPointer pointer, unsigned button);
-int swap_head_at(SwapPointer pointer, float row_y);
+/* Keep the same back-to-front samples as the last drawn head row. */
+typedef struct {
+    SwapPointer centre;
+    unsigned identity;
+} SwapHandle;
+int swap_visible_slot(const SwapHandle *handles, unsigned count,
+                      SwapPointer press, SwapOrder queued_order);
 /* True only for a horizontal gesture towards an immediate neighbour.
    "dragged_over" belongs to the grabbed identity, NOT to the left slot. */
 bool swap_drag_move(int slot, SwapPointer from, SwapPointer to,

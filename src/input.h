@@ -24,6 +24,8 @@ extern const SwapButton swap_buttons[SWAP_BUTTON_COUNT];
 SwapCanvas swap_canvas_for_screen(float width, float height);
 SwapPointer swap_pointer_on_canvas(SwapCanvas canvas, float screen_x, float screen_y);
 int swap_button_at(SwapPointer pointer);
+/* Android POINTER_UP lists the fingers still down as unchanged points. */
+bool swap_captured_touch(bool active, uintptr_t captured, uintptr_t candidate, bool changed);
 bool swap_point_on_button(SwapPointer pointer, unsigned button);
 /* Keep the same back-to-front samples as the last drawn head row. */
 typedef struct {

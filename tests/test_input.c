@@ -5,6 +5,12 @@
 
 #define CHECK(c) do { if(!(c)) {fprintf(stderr,"input:%d: %s\n",__LINE__,#c); exit(1);} } while(0)
 static void button_checks(void) {
+    /* Finger 1 remains down when finger 2 lifts. Neither point in this
+       ENDED event can release finger 1's button. */
+    CHECK(!swap_captured_touch(true,1,1,false));
+    CHECK(!swap_captured_touch(true,1,2,true));
+    CHECK(swap_captured_touch(true,1,1,true));
+    CHECK(!swap_captured_touch(false,1,1,true));
     SwapCanvas canvas=swap_canvas_for_screen(576.0f,1152.0f);
     CHECK(fabsf(canvas.scale-1.6f)<0.001f);
     for (unsigned i=0;i<SWAP_BUTTON_COUNT;++i) {

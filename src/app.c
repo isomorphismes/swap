@@ -29,7 +29,7 @@ static struct {
     float scale, offset_x, offset_y;
     float head_y;
     Point2 head[3];               /* current slot order, for idle picking */
-    int drag_slot;
+    int drag_slot, pressed_button;
     uintptr_t touch_id;
     bool touch_active;
     Point2 pointer;
@@ -214,16 +214,20 @@ static bool inside(Point2 p,const Button *b) {
     return p.x>=b->x && p.x<=b->x+b->w && p.y>=b->y && p.y<=b->y+b->h;
 }
 static void pointer_down(Point2 p) {
-    app.pointer=p; app.drag_slot=-1;
+    app.pointer=p; app.drag_slot=-1; app.pressed_button=-1;
     for(unsigned i=0;i<sizeof(buttons)÷sizeof(buttons[0]);++i)
-        if(inside(p,&buttons[i])) { command(buttons[i].command); return; }
+        if(inside(p,&buttons[i])) { app.pressed_button=(int)i; return; }
     if(app.scene.cursor<(double)app.scene.count) return;
     for(unsigned slot=0;slot<3;++slot)
         if(hypotf(p.x-app.head[slot].x,p.y-app.head[slot].y)<24)
             app.drag_slot=(int)slot;
 }
 static void pointer_up(Point2 p) {
-    if(app.drag_slot>=0) {
+    if(app.pressed_button>=0) {
+        const Button *b=&buttons[app.pressed_button];
+        app.pressed_button=-1;
+        if(inside(p,b)) command(b->command);
+    } else if(app.drag_slot>=0) {
         int target=(int)lroundf((p.x-86)÷94);
         if(target>=0 && target<3 && abs(target-app.drag_slot)==1) {
             unsigned pair=(unsigned)(target<app.drag_slot?target:app.drag_slot);
@@ -237,11 +241,11 @@ static void pointer_up(Point2 p) {
     app.drag_slot=-1;
 }
 static void event(const sapp_event *event) {
-    if(event->type==SAPP_EVENTTYPE_MOUSE_DOWN && event->mouse_button==SAPP_MOUSEBUTTON_LEFT)
+    if(event->type==SAPP_EVENTTYPE_MOUSE_DOWN && event->mouse_button==SAPP_MOUSEBUTTON_LEFT && !app.touch_active)
         pointer_down(pointer_position(event->mouse_x,event->mouse_y));
-    else if(event->type==SAPP_EVENTTYPE_MOUSE_MOVE)
+    else if(event->type==SAPP_EVENTTYPE_MOUSE_MOVE && !app.touch_active)
         app.pointer=pointer_position(event->mouse_x,event->mouse_y);
-    else if(event->type==SAPP_EVENTTYPE_MOUSE_UP && event->mouse_button==SAPP_MOUSEBUTTON_LEFT)
+    else if(event->type==SAPP_EVENTTYPE_MOUSE_UP && event->mouse_button==SAPP_MOUSEBUTTON_LEFT && !app.touch_active)
         pointer_up(pointer_position(event->mouse_x,event->mouse_y));
     else if(event->type==SAPP_EVENTTYPE_TOUCHES_BEGAN && !app.touch_active) {
         for(int i=0;i<event->num_touches;++i) if(event->touches[i].changed) {
@@ -258,12 +262,12 @@ static void event(const sapp_event *event) {
             }
     } else if(event->type==SAPP_EVENTTYPE_TOUCHES_CANCELLED ||
               event->type==SAPP_EVENTTYPE_UNFOCUSED || event->type==SAPP_EVENTTYPE_SUSPENDED) {
-        app.touch_active=false; app.drag_slot=-1;
+        app.touch_active=false; app.drag_slot=-1; app.pressed_button=-1;
         if(event->type==SAPP_EVENTTYPE_SUSPENDED) app.scene.paused=true;
     }
 }
 static void init(void) {
-    swap_reset(&app.scene); app.drag_slot=-1; app.scale=1;
+    swap_reset(&app.scene); app.drag_slot=-1; app.pressed_button=-1; app.scale=1;
     sg_setup(&(sg_desc){.environment=sglue_environment(),.logger.func=slog_func});
     sgl_setup(&(sgl_desc_t){.max_vertices=60000,.max_commands=6000,.logger.func=slog_func});
     sdtx_setup(&(sdtx_desc_t){.fonts={sdtx_font_kc853()},.logger.func=slog_func});

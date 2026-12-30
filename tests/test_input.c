@@ -24,10 +24,25 @@ static void button_checks(void) {
 }
 static void drag_checks(void) {
     SwapMove m={0,0};
+    const SwapOrder resting={{0,1,2}};
+    const SwapHandle heads[3]={{{86,475},0},{{180,475},1},{{274,475},2}};
+    const SwapHandle mid[3]={{{133,475},1},{{274,475},2},{{133,475},0}};
+    const SwapOrder queued={{1,2,0}};
+    CHECK(swap_visible_slot(mid,3,(SwapPointer){133,475},queued)==2);
+    CHECK(swap_visible_slot(mid,3,(SwapPointer){86,475},queued)==-1);
+    SwapPointer rim={123,475},mirror={237,475};
+    CHECK(swap_visible_slot(heads,3,rim,resting)==0);
+    CHECK(!swap_drag_move(0,rim,rim,true,&m));
+    CHECK(!swap_drag_move(0,rim,(SwapPointer){157,475},true,&m));
+    CHECK(swap_drag_move(0,rim,(SwapPointer){158,475},true,&m));
+    CHECK(m.adjacent==0 && m.sign==1);
+    CHECK(swap_visible_slot(heads,3,mirror,resting)==2);
+    CHECK(swap_drag_move(2,mirror,(SwapPointer){202,475},true,&m));
+    CHECK(m.adjacent==1 && m.sign==-1);
     for(int slot=0;slot<3;++slot) {
         float x=86.0f+94.0f×(float)slot;
         SwapPointer start={x,475.0f};
-        CHECK(swap_head_at(start,475.0f)==slot);
+        CHECK(swap_visible_slot(heads,3,start,resting)==slot);
         CHECK(!swap_drag_move(slot,start,(SwapPointer){x+10.0f,420},true,&m));
         if(slot<2) {
             CHECK(swap_drag_move(slot,start,(SwapPointer){x+80.0f,420},true,&m));
@@ -42,7 +57,7 @@ static void drag_checks(void) {
             CHECK(m.adjacent==(unsigned)(slot-1) && m.sign==1);
         } else CHECK(!swap_drag_move(slot,start,(SwapPointer){x-80.0f,420},true,&m));
     }
-    CHECK(swap_head_at((SwapPointer){86,540},475.0f)==-1);
+    CHECK(swap_visible_slot(heads,3,(SwapPointer){86,540},resting)==-1);
 }
 int main(void) {
     button_checks(); drag_checks();

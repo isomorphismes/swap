@@ -22,7 +22,7 @@ static struct {
     SwapScene scene;
     float scale, offset_x, offset_y;
     float head_y;
-    Point2 head[3];               /* current slot order, for idle picking */
+    SwapHandle head[3];
     int drag_slot, pressed_button;
     bool dragged_over;           /* explicit, visible choice for dragged identity */
     Point2 press_origin;
@@ -176,6 +176,7 @@ static void draw_rivers(void) {
         unsigned id=head_order[i];
         Point2 origin={180+(float)heads[id].x×94,tail_y};
         Point2 end={origin.x,app.head_y};
+        app.head[i]=(SwapHandle){end,id};
         line(origin,end,13,background); line(origin,end,7,ink[id]);
         disc(end,14,background); disc(end,11,ink[id]);
         /* Text is a separate final pass. Hide a covered label rather than
@@ -185,7 +186,6 @@ static void draw_rivers(void) {
             if(fabs(heads[id].x-heads[head_order[j]].x)×94<22) covered=true;
         if(!covered) identity_label(end,id);
     }
-    for(unsigned slot=0;slot<3;++slot) app.head[slot]=(Point2){86+94×(float)slot,app.head_y};
     if(app.drag_slot>=0) {
         SwapOrder at=swap_order_at(&app.scene,app.scene.count);
         unsigned id=at.at[app.drag_slot];
@@ -233,9 +233,9 @@ static void pointer_down(Point2 p) {
         app.pressed_button=button;
         return;
     }
-    app.drag_slot=swap_head_at(p,app.head_y);
+    app.drag_slot=swap_visible_slot(app.head,3,p,swap_order_at(&app.scene,app.scene.count));
     if(app.drag_slot>=0) {
-        app.press_origin=app.head[app.drag_slot];
+        app.press_origin=p;
     } else {
         app.notice="TOUCH A COLOURED DOT OR CONTROL";
     }

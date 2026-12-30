@@ -665,8 +665,8 @@ static void event(const sapp_event *event) {
     } else if(event->type==SAPP_EVENTTYPE_TOUCHES_MOVED ||
               event->type==SAPP_EVENTTYPE_TOUCHES_ENDED) {
         for(int i=0;i<event->num_touches;++i)
-            if(app.touch_active && event->touches[i].identifier==app.touch_id &&
-               (event->touches[i].changed || event->type==SAPP_EVENTTYPE_TOUCHES_ENDED)) {
+            if(swap_captured_touch(app.touch_active,app.touch_id,
+                                   event->touches[i].identifier,event->touches[i].changed)) {
                 pointer_move(pointer_position(event->touches[i].pos_x,
                                               event->touches[i].pos_y));
                 if(event->type==SAPP_EVENTTYPE_TOUCHES_ENDED) {

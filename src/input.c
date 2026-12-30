@@ -30,6 +30,9 @@ bool swap_point_on_button(SwapPointer p,unsigned button) {
     return p.x>=b->x && p.x<=b->x+b->width &&
            p.y>=b->y && p.y<=b->y+b->height;
 }
+bool swap_captured_touch(bool active, uintptr_t captured, uintptr_t candidate, bool changed) {
+    return active && changed && candidate==captured;
+}
 int swap_button_at(SwapPointer p) {
     for (unsigned i=0;i<SWAP_BUTTON_COUNT;++i)
         if (swap_point_on_button(p,i)) return (int)i;

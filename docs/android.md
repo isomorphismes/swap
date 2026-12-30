@@ -108,3 +108,13 @@ References:
 - https://github.com/isomorphisms/android-NDK/blob/42f04d7654d54309ec3f8787bfd2bc40730399d7/apk/README.md
 - https://github.com/floooh/sokol/tree/401f21f8b7039258c35fef75c11d9a8a0e616771
 - https://github.com/isomorphisms/ai-ci/tree/015cc7901ae0b3ad262b476f24e129b53c56db95/ick-android
+
+### ICK qualification record
+
+The [host producer](https://github.com/isomorphismes/swap/actions/runs/37926972832/job/113808132915)
+ran the pinned qualification and compiled the contract checker before the old
+manifest's candidate status stopped the model job. The same revision's
+[ARMv7](https://github.com/isomorphismes/swap/actions/runs/37926972832/job/113808133044)
+and [ARM64](https://github.com/isomorphismes/swap/actions/runs/37926972832/job/113808132626)
+jobs completed the two Android compiler stages. The manifest records toolchain
+qualification only. Each head must run its own model and Android tests.

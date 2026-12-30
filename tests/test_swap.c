@@ -72,7 +72,11 @@ static void all_triangle_poses(void) {
                     }
                     near(distance(triangle[before.at[fixed]],swap_triangle_slot(fixed)),0.0);
                     if (frame==20) {
-                        CHECK(fabs(triangle[before.at[pair]].z)>0.8);
+                        /* The fixed axis is the opposite triangle vertex.
+                           Both adjacent pairs lift the same signed side. */
+                        CHECK(triangle[before.at[pair]].z×sign > 0.8);
+                        CHECK(triangle[before.at[pair+1]].z×sign < -0.8);
+                        CHECK(strands[before.at[pair+1]].z×sign < -0.29);
                         CHECK(strands[before.at[pair]].z×sign > 0.29);
                     }
                 }

@@ -33,6 +33,52 @@ stored word. At the 128-move storage limit, new moves are refused without
 changing existing history. No factorials, formula quizzes or general palette
 generator are part of this scene.
 
+## Additional small scenes
+
+The top tabs keep the working **THREE** braid/triangle scene intact and add
+three independently testable experiments:
+
+- **TWO:** two coloured strands, one signed crossing generator, independent
+  stored history and visible winding. Two same-sign crossings return the
+  endpoints but not the braid to its initial class.
+- **GRID:** a drawable, tappable 3×3 tic-tac-toe board with X/O turns, win/draw
+  detection and reset. No conjectured mathematical relation is imposed.
+- **SETS:** two-circle membership Venn view with a 2×2 table, a three-circle
+  view with an eight-vertex cube, and higher binary tensor tables displayed
+  as 2×2 slices. The UI initially offers up to seven binary axes; the model
+  supports up to 63 without allocating exponentially many cells. Atom selection
+  is separate from any claim of Bayesian inference or p-adic semantics.
+
+[Small views and tensor indexing](docs/discrete-views.md) states the exact
+meaning of the displays and outstanding decisions. The new modes still
+require physical-device touch/graphics acceptance.
+
+## Six colored disks, below THREE
+
+The THREE screen continues below its original 720-unit height. **Swipe upward**
+or tap **SIX DISKS BELOW** underneath the original braid controls to reach a
+second section. Swipe downward or tap **BACK TO BRAIDS** to return. The first
+scene, existing touch hit boxes, TWO, GRID and SETS remain separate.
+
+Six permanently colored disks animate three transitive subgroup actions on
+six slots: cyclic C6 (rotations), hexagonal dihedral D6 (rotations/reflections),
+and symmetric S6 (all six-slot permutations). Each offers two generators and
+reproducible *nonidentity* random actions. Rapid taps queue moves. Disk color
+remains attached to the identity through movement.
+
+David Madore's [six-object animation](https://www.youtube.com/watch?v=9KRVK1_2QXs)
+shows all **16** conjugacy classes of transitive degree-six subgroups. The
+initial Swap implementation has **three**, not the full gallery. The source and
+author are credited in [research notes](notes/david-madore-transitive-groups.md).
+
+The finite-group model lives in src/permsix.c; tests/test_permsix.c checks
+generator closure to exactly 6, 12 and 720 elements, transitivity, preserved
+identity, animation and queued actions. This is a chosen on-screen permutation
+animation, **not** a canonical braid lift or a substitute for signed braids.
+
+The added lower section is source code only until qualified ICK/NDK/Sokol
+compilation and physical touchscreen testing provide evidence.
+
 ## Code and sketches
 
 - `src/swap.c`: small independent state and geometry model, using Icky C `×`/`÷`.

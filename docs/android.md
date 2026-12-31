@@ -56,10 +56,10 @@ pinned checkouts are rejected, not reset. `libswap.so` is the native output;
 its presence is not an installable APK or physical-device evidence. The link
 rejects undefined symbols and checks `ANativeActivity_onCreate`.
 
-Candidate package identity: `org.isomorphismes.swap`, launcher label `Swap`,
+This `idric` input-experiment branch uses a separate side-by-side package identity: `org.isomorphismes.swap.controls`, launcher label `Swap Controls`,
 version code 1, minimum API 21, target API 35, no application DEX and no requested
 permissions. OpenGL ES 3 is required by the selected Sokol backend. CPU targets
-are ARM32 (`armeabi-v7a`, first MIRO A1 lane) and ARM64 (`arm64-v8a`). Compatibility
+are ARM32 (`armeabi-v7a`, MIRO C67 test lane) and ARM64 (`arm64-v8a`). Compatibility
 with an ABI is not proof of behavior on any particular handset.
 
 ## Signing and publication
@@ -108,13 +108,3 @@ References:
 - https://github.com/isomorphisms/android-NDK/blob/42f04d7654d54309ec3f8787bfd2bc40730399d7/apk/README.md
 - https://github.com/floooh/sokol/tree/401f21f8b7039258c35fef75c11d9a8a0e616771
 - https://github.com/isomorphisms/ai-ci/tree/015cc7901ae0b3ad262b476f24e129b53c56db95/ick-android
-
-### ICK qualification record
-
-The [host producer](https://github.com/isomorphismes/swap/actions/runs/37926972832/job/113808132915)
-ran the pinned qualification and compiled the contract checker before the old
-manifest's candidate status stopped the model job. The same revision's
-[ARMv7](https://github.com/isomorphismes/swap/actions/runs/37926972832/job/113808133044)
-and [ARM64](https://github.com/isomorphismes/swap/actions/runs/37926972832/job/113808132626)
-jobs completed the two Android compiler stages. The manifest records toolchain
-qualification only. Each head must run its own model and Android tests.
